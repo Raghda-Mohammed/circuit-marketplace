@@ -1,0 +1,76 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795198014364,
+      "tag": "0000_marketplace_initial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795256942880,
+      "tag": "0001_paid_ads_and_install_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795260588373,
+      "tag": "0002_security_abuse_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795268440917,
+      "tag": "0003_installation_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795275337221,
+      "tag": "0004_product_purchase_reporting",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795448040000,
+      "tag": "0005_promotion_rejection_reason",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795450000000,
+      "tag": "0006_promotion_rejection_reason_en",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795453440000,
+      "tag": "0007_brands",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795544449822,
+      "tag": "0008_spec_features",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795632000000,
+      "tag": "0009_product_code_hardening",
+      "breakpoints": true
+    }
+  ]
+}
