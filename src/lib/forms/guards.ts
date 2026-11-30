@@ -1,9 +1,22 @@
-import { z } from "zod";
-import sharp from "sharp";
+﻿import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { audit, businesses, media, notifications, plans, settings, subscriptions, users } from "@/db/schema";
-import { getActor, normalizePhone, rate, requestIdentifier } from "@/modules/auth/infrastructure/session";
+import {
+  audit,
+  businesses,
+  media,
+  notifications,
+  plans,
+  settings,
+  subscriptions,
+  users,
+} from "@/db/schema";
+import {
+  getActor,
+  normalizePhone,
+  rate,
+  requestIdentifier,
+} from "@/modules/auth/infrastructure/session";
 import { cleanSlug, currencyDigits, tr, type Locale } from "@/lib/market";
 import { randomBytes } from "node:crypto";
 import { Fields, FormProblem } from "@/lib/forms/fields";
@@ -40,6 +53,7 @@ export async function businessFor(
     );
   return store;
 }
+
 export const newSlug = (value: string, fallback: string) =>
   `${cleanSlug(value) || fallback}-${randomBytes(4).toString("hex")}`;
 /** Bytes of stored media currently referenced by a storefront (product photos, logo, banner artwork). */

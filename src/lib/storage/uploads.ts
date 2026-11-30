@@ -1,9 +1,22 @@
-import { z } from "zod";
-import sharp from "sharp";
+﻿import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { audit, businesses, media, notifications, plans, settings, subscriptions, users } from "@/db/schema";
-import { getActor, normalizePhone, rate, requestIdentifier } from "@/modules/auth/infrastructure/session";
+import {
+  audit,
+  businesses,
+  media,
+  notifications,
+  plans,
+  settings,
+  subscriptions,
+  users,
+} from "@/db/schema";
+import {
+  getActor,
+  normalizePhone,
+  rate,
+  requestIdentifier,
+} from "@/modules/auth/infrastructure/session";
 import { cleanSlug, currencyDigits, tr, type Locale } from "@/lib/market";
 import { randomBytes } from "node:crypto";
 import { Fields, FormProblem, UPLOAD_LIMITS } from "@/lib/forms/fields";
@@ -23,6 +36,7 @@ export async function storeMediaBytes(tx: Writer, businessId: string) {
  * Persists a processed image. When a storefront is given, its storage quota (settings.store_media_quota_mb) and daily upload
  * cap are enforced first, so one seller cannot exhaust the database.
  */
+
 export async function storeImage(
   tx: Writer,
   data?: Buffer,

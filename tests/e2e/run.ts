@@ -7,10 +7,19 @@ import fs from "node:fs";
 const BASE = "http://localhost:3102";
 const DB_URL = "postgres://circuit:circuit@localhost:5547/circuit";
 
-function run(cmd: string, args: string[], env: Record<string, string> = {}): Promise<void> {
+function run(
+  cmd: string,
+  args: string[],
+  env: Record<string, string> = {},
+): Promise<void> {
   return new Promise((resolve, reject) => {
-    const c = spawn(cmd, args, { stdio: "inherit", env: { ...process.env, ...env } });
-    c.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} exited ${code}`))));
+    const c = spawn(cmd, args, {
+      stdio: "inherit",
+      env: { ...process.env, ...env },
+    });
+    c.on("exit", (code) =>
+      code === 0 ? resolve() : reject(new Error(`${cmd} exited ${code}`)),
+    );
   });
 }
 
@@ -28,23 +37,78 @@ async function waitForServer(url: string, tries = 90): Promise<void> {
 let server: ChildProcess | null = null;
 let pg: EmbeddedPostgres | null = null;
 
+async function stopServer(): Promise<void> {
+  const child = server;
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+
+  await new Promise<void>((resolve) => {
+    const timeout = setTimeout(() => {
+      child.kill();
+      resolve();
+    }, 5000);
+
+    child.once("exit", () => {
+      clearTimeout(timeout);
+      resolve();
+    });
+
+    child.kill("SIGTERM");
+  });
+}
+
 async function main() {
-  const EP = (EmbeddedPostgres as unknown as { default?: typeof EmbeddedPostgres }).default ?? EmbeddedPostgres;
-  pg = new EP({ databaseDir: "data/e2e-pg", user: "circuit", password: "circuit", port: 5547, persistent: true });
+  const EP =
+    (EmbeddedPostgres as unknown as { default?: typeof EmbeddedPostgres })
+      .default ?? EmbeddedPostgres;
+  pg = new EP({
+    databaseDir: "data/e2e-pg",
+    user: "circuit",
+    password: "circuit",
+    port: 5547,
+    persistent: true,
+    initdbFlags: ["--encoding=UTF8", "--locale=C"],
+  });
   fs.rmSync("data/e2e-pg", { recursive: true, force: true });
   await pg.initialise();
   await pg.start();
-  try { await pg.createDatabase("circuit"); } catch { /* exists */ }
+  try {
+    await pg.createDatabase("circuit");
+  } catch {
+    /* exists */
+  }
 
-  await run("npx", ["tsx", "tests/e2e/migrate.ts"], { DATABASE_URL: DB_URL });
-  await run("npx", ["tsx", "scripts/demo.ts", "seed"], { DATABASE_URL: DB_URL, ALLOW_DEMO_SEED: "1" });
-  await run("npx", ["tsx", "tests/e2e/install.ts"], { DATABASE_URL: DB_URL });
-  if (!process.env.SKIP_BUILD) await run("npx", ["next", "build"], { DATABASE_URL: DB_URL });
-
-  server = spawn("npx", ["next", "start", "-p", "3102"], {
-    stdio: "inherit",
-    env: { ...process.env, DATABASE_URL: DB_URL, SETUP_TOKEN: "e2e-setup-token-e2e-setup-token" },
+  await run("npx", ["tsx", "tests/e2e/migrate.ts"], {
+    DATABASE_URL: DB_URL,
+    NODE_ENV: "test",
   });
+  await run("npx", ["tsx", "scripts/demo.ts", "seed"], {
+    DATABASE_URL: DB_URL,
+    ALLOW_DEMO_SEED: "1",
+    NODE_ENV: "test",
+  });
+  await run("npx", ["tsx", "tests/e2e/install.ts"], {
+    DATABASE_URL: DB_URL,
+    NODE_ENV: "test",
+  });
+  if (!process.env.SKIP_BUILD)
+    await run("npx", ["next", "build"], {
+      DATABASE_URL: DB_URL,
+      NODE_ENV: "test",
+    });
+
+  server = spawn(
+    process.execPath,
+    ["node_modules/next/dist/bin/next", "start", "-p", "3102"],
+    {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        DATABASE_URL: DB_URL,
+        SETUP_TOKEN: "e2e-setup-token-e2e-setup-token",
+        E2E_TEST: "1",
+      },
+    },
+  );
   await waitForServer(`${BASE}/api/health`);
 
   const failures: string[] = [];
@@ -53,7 +117,9 @@ async function main() {
     const html = await res.text();
     const missing = mustContain.filter((s) => !html.includes(s));
     if (res.status !== 200 || missing.length)
-      failures.push(`${path} status=${res.status} missing=${JSON.stringify(missing)}`);
+      failures.push(
+        `${path} status=${res.status} missing=${JSON.stringify(missing)}`,
+      );
     else console.log("PASS", path);
   }
 
@@ -72,9 +138,11 @@ async function main() {
 }
 
 main()
-  .catch((error) => { console.error(error); process.exitCode = 1; })
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
   .finally(async () => {
-    server?.kill("SIGTERM");
+    await stopServer();
     await pg?.stop();
-    process.exit(process.exitCode ?? 0);
   });

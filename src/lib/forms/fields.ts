@@ -1,11 +1,6 @@
 import { z } from "zod";
-import sharp from "sharp";
-import { and, eq, sql } from "drizzle-orm";
-import { db } from "@/db";
-import { audit, businesses, media, notifications, plans, settings, subscriptions, users } from "@/db/schema";
-import { getActor, normalizePhone, rate, requestIdentifier } from "@/modules/auth/infrastructure/session";
-import { cleanSlug, currencyDigits, tr, type Locale } from "@/lib/market";
-import { randomBytes } from "node:crypto";
+import { normalizePhone } from "@/modules/auth/infrastructure/session";
+import { currencyDigits, tr, type Locale } from "@/lib/market";
 
 export type FormState = { ok: boolean; message: string } | null;
 export class FormProblem extends Error {}
@@ -16,9 +11,14 @@ export const UPLOAD_LIMITS = {
   storedBytes: 3 * 1024 * 1024,
   dailyUploadsPerStore: 200,
 } as const;
+export type ImageProcessor = (data: Buffer) => Promise<Buffer>;
+
 export class Fields {
   lang: Locale;
-  constructor(public data: FormData) {
+  constructor(
+    public data: FormData,
+    private readonly imageProcessor?: ImageProcessor,
+  ) {
     this.lang = data.get("_locale") === "ar" ? "ar" : "en";
   }
   t(en: string, ar: string) {
@@ -131,6 +131,9 @@ export class Fields {
       `Upload at most ${max} photo(s), no larger than 4 MB each.`,
       `الحد الأقصى ${max} صور، لا يتجاوز حجم الواحدة ٤ ميغابايت.`,
     );
+
+    if (items.length === 0) return [];
+
     const result: Buffer[] = [];
     let received = 0;
     for (const file of items) {
@@ -170,25 +173,8 @@ export class Fields {
           data.toString("ascii", 0, 4) === "RIFF" &&
           data.toString("ascii", 8, 12) === "WEBP";
         if (!jpeg && !png && !webp) throw new Error("signature");
-        const img = sharp(data, {
-          limitInputPixels: 24_000_000,
-          pages: 1,
-          failOn: "warning",
-        });
-        const m = await img.metadata();
-        if (
-          !m.format ||
-          !["jpeg", "png", "webp"].includes(m.format) ||
-          (m.pages ?? 1) > 1 ||
-          (m.width ?? 0) < 32 ||
-          (m.height ?? 0) < 32
-        )
-          throw new Error("format");
-        const output = await img
-          .rotate()
-          .resize(1500, 1500, { fit: "inside", withoutEnlargement: true })
-          .webp({ quality: 85 })
-          .toBuffer();
+                if (!this.imageProcessor) throw new Error("Image processor unavailable.");
+        const output = await this.imageProcessor(data);
         if (output.byteLength > UPLOAD_LIMITS.storedBytes)
           throw new Error("output");
         result.push(output);

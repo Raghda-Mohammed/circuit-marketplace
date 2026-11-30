@@ -3,17 +3,30 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import QRCode from "qrcode";
-import { ArrowRight, BadgeCheck, Boxes, KeyRound, ShieldCheck, Smartphone, Store } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Boxes,
+  KeyRound,
+  ShieldCheck,
+  Smartphone,
+  Store,
+} from "lucide-react";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { ActionForm } from "@/components/ui/action-form";
 import { DirectionArrow } from "@/components/ui/icons";
 import type { MarketPage } from "@/components/shared/market-page";
-import { getActor, getMfaChallenge } from "@/modules/auth/infrastructure/session";
+import {
+  getActor,
+  getMfaChallenge,
+} from "@/modules/auth/infrastructure/session";
 import { localized, MONEY, rootPath, tr } from "@/lib/market";
 import { otpAvailable } from "@/modules/auth/infrastructure/otp";
 import { secretKeyConfigured, unseal } from "@/lib/security/secrets";
 import { otpauthUri } from "@/modules/auth/infrastructure/totp";
+import { PasswordInput } from "@/components/ui/password-input";
+// Installation
 type Mode = "sign-in" | "register" | "sell" | "setup" | "reset" | "mfa";
 
 export async function Accounts({
@@ -262,10 +275,9 @@ export async function Accounts({
               <>
                 <label className="field">
                   {t("Installation token", "رمز التهيئة")}
-                  <input
-                    dir="ltr"
+                  <PasswordInput
                     name="token"
-                    type="password"
+                    dir="ltr"
                     autoComplete="off"
                     required
                     maxLength={250}
@@ -357,8 +369,7 @@ export async function Accounts({
                 </label>
                 <label className="field">
                   {t("Password", "كلمة المرور")}
-                  <input
-                    type="password"
+                  <PasswordInput
                     name="password"
                     dir="ltr"
                     minLength={login ? 1 : 10}
@@ -368,7 +379,7 @@ export async function Accounts({
                   />
                   {!login && (
                     <small>
-                      {t("At least 10 characters.", "١٠ أحرف على الأقل.")}
+                      {t("At least 10 characters.", "10 أحرف على الأقل.")}
                     </small>
                   )}
                 </label>
@@ -465,8 +476,7 @@ function ResetForms({
   const passwordField = (
     <label className="field">
       {t("New password", "كلمة المرور الجديدة")}
-      <input
-        type="password"
+      <PasswordInput
         name="password"
         dir="ltr"
         minLength={10}
@@ -477,7 +487,7 @@ function ResetForms({
       <small>
         {t(
           "At least 10 characters. Every signed-in session will be signed out.",
-          "١٠ أحرف على الأقل. سيتم تسجيل الخروج من كل الجلسات.",
+          "10 أحرف على الأقل. سيتم تسجيل الخروج من كل الجلسات.",
         )}
       </small>
     </label>

@@ -19,3 +19,10 @@ data/test-pg/
 
 /drizzle-migrations.zip
 migration-log.txt
+
+circuit-reset-local.mjs
+
+scripts/recover-owner-mfa.mjs
+
+# Local end-to-end PostgreSQL database
+data/e2e-pg/

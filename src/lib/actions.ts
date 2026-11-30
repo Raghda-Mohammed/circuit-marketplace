@@ -6,17 +6,29 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import { favorites, products } from "@/db/schema";
-import { getActor, getMfaChallenge, rate, requestIdentifier } from "@/modules/auth/infrastructure/session";
+import {
+  getActor,
+  getMfaChallenge,
+  rate,
+  requestIdentifier,
+} from "@/modules/auth/infrastructure/session";
 import { getSettings } from "@/modules/settings/infrastructure/settings.repository";
 import { publicVisibility } from "@/modules/products/infrastructure/visibility";
 import { Fields, problem, type FormState } from "@/lib/forms/fields";
+import { processImageWithCloudflare } from "@/lib/storage/image-processor";
 import { authOperation } from "@/modules/auth/application/auth-operations";
-import { userOperation, userAdminOperation } from "@/modules/users/application/user-operations";
+import {
+  userOperation,
+  userAdminOperation,
+} from "@/modules/users/application/user-operations";
 import { notificationOperation } from "@/modules/notifications/application/notification-operations";
 import { reportOperation } from "@/modules/reports/application/report-operations";
 import { productOperation } from "@/modules/products/application/product-operations";
 import { storeOperation } from "@/modules/stores/application/store-operations";
-import { sellerPaymentOperation, paymentOperation } from "@/modules/payments/application/payment-operations";
+import {
+  sellerPaymentOperation,
+  paymentOperation,
+} from "@/modules/payments/application/payment-operations";
 import { promotionOperation } from "@/modules/promotions/application/promotion-operations";
 import { settingsOperation } from "@/modules/settings/application/settings-operations";
 import { categoryOperation } from "@/modules/categories/application/category-operations";
@@ -24,21 +36,6 @@ import { brandOperation } from "@/modules/brands/application/brand-operations";
 import { heroOperation } from "@/modules/hero/application/hero-operations";
 import { purchaseOperation } from "@/modules/orders/application/purchase-operations";
 import { favoriteInput } from "@/modules/products/validation/favorite";
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /**
  * Per-account budgets for every authenticated mutation, per hour. Authentication, OTP and MFA flows apply their own
@@ -113,7 +110,7 @@ export async function mutate(
   _previous: FormState,
   data: FormData,
 ): Promise<FormState> {
-  const f = new Fields(data),
+  const f = new Fields(data, processImageWithCloudflare),
     intent = f.raw("_intent");
   let result: { path?: string; message?: string } | undefined;
   try {
@@ -160,6 +157,7 @@ export async function mutate(
         message: f.t("This action isn’t available.", "هذا الإجراء غير متاح."),
       };
   } catch (e) {
+
     return { ok: false, message: problem(e, f) };
   }
   revalidatePath("/", "layout");

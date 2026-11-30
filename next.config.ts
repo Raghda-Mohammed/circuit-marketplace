@@ -1,13 +1,14 @@
 import type { NextConfig } from "next";
-
-// Request-specific headers (nonce-based Content-Security-Policy and HSTS) are issued by src/proxy.ts so they can
-// depend on the request. The static defaults below apply to every response, including framework assets.
 import path from "node:path";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
+if (process.env.NODE_ENV === "development") {
+  initOpenNextCloudflareForDev();
+}
+
 const config: NextConfig = {
   poweredByHeader: false,
-  // Never emit source maps: public and bundled output must not contain full original source.
   productionBrowserSourceMaps: false,
-  // Turbopack still emits server-side maps by default; disable them too and fail packaging on leftovers.
   experimental: {
     serverActions: { bodySizeLimit: "20mb" },
     serverSourceMaps: false,
@@ -33,4 +34,5 @@ const config: NextConfig = {
     ];
   },
 };
+
 export default config;
